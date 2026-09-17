@@ -20,16 +20,26 @@ This beat two alternatives tried on Dataset A's 1,752 ground-truth boundaries:
                                              as a second signal, to avoid adding complexity
                                              (and false positives) for no accuracy gain.
 
-Fallback: for the rare session with no qualifying app_switch burst at all,
-fall back to a plain idle-gap threshold so no session is left unsegmented.
+Fallback: Dataset B sessions mostly don't alt-tab between apps at all (work
+happens inside one browser window - see WORKLOG.md), so the burst signal,
+tuned on Dataset A, often finds nothing there. A fixed idle-gap threshold
+carried over from Dataset A also failed outright on B (its event rhythm is
+much choppier - a 1.0s threshold produced 213 boundaries, almost all
+sub-3-second fragments, for one 690s session). Instead the gap fallback is
+now *session-adaptive*: threshold = the session's own high percentile of
+inter-event gaps, so it scales to each session's rhythm instead of assuming
+Dataset A's. browser_navigation events are also always treated as boundary
+candidates - a page change is a content-agnostic proxy for "moved to a new
+piece of work" that doesn't depend on how many apps a workflow touches.
 """
 from datetime import datetime, timezone
 
 BURST_GAP_S = 0.5
 MIN_BURST_LEN = 3
 MERGE_EPS_S = 5.0
-GAP_FALLBACK_THRESHOLD_S = 1.0
-DEFAULT_MIN_SEGMENT_S = 3.0
+GAP_FALLBACK_PERCENTILE = 90
+GAP_FALLBACK_FLOOR_S = 0.5
+DEFAULT_MIN_SEGMENT_S = 8.0
 
 
 def event_dt(e):
@@ -79,24 +89,44 @@ def merge_close(times, eps_s=MERGE_EPS_S):
     return merged
 
 
+def _adaptive_gap_threshold(events, percentile=GAP_FALLBACK_PERCENTILE, floor_s=GAP_FALLBACK_FLOOR_S):
+    gaps = sorted(
+        (event_dt(events[i]) - event_dt(events[i - 1])).total_seconds()
+        for i in range(1, len(events))
+    )
+    if not gaps:
+        return floor_s
+    idx = min(len(gaps) - 1, int(percentile / 100 * len(gaps)))
+    return max(floor_s, gaps[idx])
+
+
+def _navigation_times(events):
+    return [event_dt(e) for e in events if e.get("event_type") == "browser_navigation"]
+
+
 def detect_boundaries(events, burst_gap_s=BURST_GAP_S, min_burst_len=MIN_BURST_LEN,
-                       merge_eps_s=MERGE_EPS_S, gap_fallback_s=GAP_FALLBACK_THRESHOLD_S):
+                       merge_eps_s=MERGE_EPS_S, gap_percentile=GAP_FALLBACK_PERCENTILE,
+                       gap_floor_s=GAP_FALLBACK_FLOOR_S):
     """Return sorted list of boundary datetimes (each = start of a new segment)."""
     if not events:
         return []
 
     burst_ends = find_burst_ends(events, burst_gap_s, min_burst_len)
-
-    if not burst_ends:
-        # Fallback: no qualifying burst anywhere in this session - use idle gaps.
-        boundaries = {event_dt(events[0])}
-        for i in range(1, len(events)):
-            gap = (event_dt(events[i]) - event_dt(events[i - 1])).total_seconds()
-            if gap >= gap_fallback_s:
-                boundaries.add(event_dt(events[i]))
-        return sorted(boundaries)
+    nav_times = _navigation_times(events)
 
     boundaries = set(burst_ends)
+    boundaries.update(nav_times)
+
+    if not burst_ends:
+        # No app-switch-burst signal in this session (e.g. single-app,
+        # browser-based work) - fall back to this session's own gap rhythm
+        # rather than a threshold tuned on a different dataset.
+        threshold = _adaptive_gap_threshold(events, gap_percentile, gap_floor_s)
+        for i in range(1, len(events)):
+            gap = (event_dt(events[i]) - event_dt(events[i - 1])).total_seconds()
+            if gap >= threshold:
+                boundaries.add(event_dt(events[i]))
+
     boundaries.add(event_dt(events[0]))
     return merge_close(sorted(boundaries), merge_eps_s)
 

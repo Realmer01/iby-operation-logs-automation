@@ -68,7 +68,7 @@ def segment_signature_tokens(segment):
     return tokens
 
 
-def cluster_segments(segments, distance_threshold=0.6, min_df=1):
+def cluster_segments(segments, distance_threshold=0.8, min_df=1, max_df=0.4):
     """Assign a cluster id (int) to each segment, in place-compatible order.
 
     Returns a list of cluster ids parallel to `segments`. Segments whose
@@ -85,26 +85,46 @@ def cluster_segments(segments, distance_threshold=0.6, min_df=1):
     if len(non_empty_idx) < 2:
         return list(range(len(segments)))
 
-    vectorizer = TfidfVectorizer(min_df=min_df, sublinear_tf=True)
-    X = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+    try:
+        vectorizer = TfidfVectorizer(min_df=min_df, max_df=max_df, sublinear_tf=True)
+        X = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+    except ValueError:
+        # max_df pruned every term (tiny/degenerate corpus) - fall back to no cap.
+        vectorizer = TfidfVectorizer(min_df=min_df, sublinear_tf=True)
+        X = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
 
-    n_docs = X.shape[0]
-    if n_docs < 2:
-        sub_labels = [0] * n_docs
-    else:
+    Xd = X.toarray()
+    row_norms = (Xd ** 2).sum(axis=1) ** 0.5
+    clusterable_local = [i for i in range(Xd.shape[0]) if row_norms[i] > 0]
+    zero_local = [i for i in range(Xd.shape[0]) if row_norms[i] == 0]
+
+    labels = [-1] * len(segments)
+
+    if len(clusterable_local) >= 2:
         clustering = AgglomerativeClustering(
             n_clusters=None,
             distance_threshold=distance_threshold,
             metric="cosine",
             linkage="average",
         )
-        sub_labels = clustering.fit_predict(X.toarray())
+        sub_labels = clustering.fit_predict(Xd[clusterable_local])
+        max_label = max(sub_labels)
+    elif len(clusterable_local) == 1:
+        sub_labels = [0]
+        max_label = 0
+    else:
+        sub_labels = []
+        max_label = -1
 
-    labels = [-1] * len(segments)
-    for local_i, orig_i in enumerate(non_empty_idx):
-        labels[orig_i] = int(sub_labels[local_i])
+    for local_pos, local_i in enumerate(clusterable_local):
+        orig_i = non_empty_idx[local_i]
+        labels[orig_i] = int(sub_labels[local_pos])
 
-    next_id = max(sub_labels) + 1 if len(non_empty_idx) else 0
+    next_id = max_label + 1
+    for local_i in zero_local:
+        orig_i = non_empty_idx[local_i]
+        labels[orig_i] = int(next_id)
+        next_id += 1
     for i, lab in enumerate(labels):
         if lab == -1:
             labels[i] = int(next_id)
