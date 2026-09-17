@@ -93,5 +93,48 @@ still mislabeled or wrongly split/merged on Dataset B, where there's no
 ground truth to check against - flagged as a limitation in the final
 report rather than silently claimed as solved.
 
-*(Next: Step 2 analysis of Dataset B, automation candidate ranking,
-Step 3 prototype, final report.)*
+**Step 2.** Aggregated `segments.jsonl` (frequency/duration/sessions per
+label) - straightforward once Step 1's output existed. But the aggregate
+numbers alone weren't informative enough to justify a specific Step 3
+target, so went deeper: read actual `browser_click`/`browser_form_input`/
+`extracted_text` content inside the top clusters. This paid off
+immediately - found an exact, repeated DOM-level pattern (click a case
+row -> type a fixed-template confirmation sentence into `#pi-note` ->
+click `#btn-pi-ok`) in the #1 cluster, then found ~260 distinct
+confirmation-note strings across Dataset B revealing the *same* pattern
+recurring across 12 different business processes, not just the one I
+started looking at. This changed Step 3's design from "one script for
+one process" to "one templating engine, many process definitions."
+
+**Step 3.** Tried to install Playwright to drive a real (or mocked)
+browser as the automation's execution layer - selectors were real
+(`#pi-note`, `#btn-pi-ok`, captured from actual events), so it looked
+straightforward. Failed: `ENOSPC` - the dev machine's C: drive was at
+100% (27MB free out of 476GB, not something I caused, pre-existing) and
+the ~200MB Chromium download couldn't complete. Freed ~770MB by purging
+pip's cache and the partial download, flagged the disk situation to the
+user, and made a scope call: dropped the browser-driving layer entirely
+rather than build an unvalidated mock and present it as more proven than
+it is. Shipped the templating/safety-decision engine instead - the part
+that was actually the hard problem (what's safe to auto-submit and what
+isn't), fully testable without a browser at all. `automation/demo_run.py`
+runs end-to-end against sample cases built from real observed values and
+correctly separates safe-to-submit cases from ones that need a human
+(missing fields, excluded processes, unrecognized processes, manager-
+tier approvals held pending a policy threshold that isn't in the logs).
+
+**Final report + this log.** Written to state the real numbers (F1 0.711,
+purity ~0.70/0.88 depending on measure) and the real dead ends (hub-app
+segmentation F1 0.055, the disk-space failure) rather than only the
+version that worked - per the README, judgment about what's "good
+enough" is explicitly part of what's being evaluated, so hiding the
+misses would defeat the point of a work log.
+
+**What I'd do with more time:** build the actual browser connector and
+validate it against a client-provided staging instance of the real
+portal before recommending any `auto_submit: true` flag go live; extend
+`templates.json`'s field-presence checks with format validation (e.g.
+does `amount_yen` actually look like a yen amount) rather than just
+presence; get an operator to confirm the checklist/document-verification
+claims (onboarding, contract management) are safe to automate before
+building that connector too.
