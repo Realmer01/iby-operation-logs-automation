@@ -9,11 +9,25 @@ for real tokenization (no offline MeCab/fugashi dependency) that still lets
 TF-IDF pick out repeated multi-character terms (process names, field labels).
 """
 import re
+import scipy.sparse as sp
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import AgglomerativeClustering
 
 _ASCII_WORD = re.compile(r"[A-Za-z0-9_]+")
 _CJK_RUN = re.compile(r"[぀-ヿ㐀-鿿ｦ-ﾟ]+")
+_URL_ROUTE = re.compile(r"#/([a-zA-Z0-9_-]+)")
+
+# How much more the URL route (e.g. "payroll-items", "onboarding") counts
+# toward clustering distance than free-text tokens. Portal route slugs are
+# a much cleaner process identifier than window-title/extracted-text bag-
+# of-words - spot-checking Dataset B showed segments hitting the same
+# route consistently getting split into several free-text clusters (e.g.
+# "payroll-items" fragmented across 5 different labels), so routes are
+# vectorized separately and NOT subject to max_df pruning: unlike generic
+# terms ("Microsoft", "Edge"), a route being common *is* the signal - it
+# means that business process recurs often, which is exactly what we want
+# to detect, not filter out.
+ROUTE_WEIGHT = 3.0
 
 
 def tokenize(text):
@@ -60,7 +74,7 @@ def _extract_texts(e):
 
 
 def segment_signature_tokens(segment):
-    """Bag of tokens representing one segment, for TF-IDF."""
+    """Bag of free-text tokens representing one segment, for TF-IDF."""
     tokens = []
     for e in segment["events"]:
         for text in _extract_texts(e):
@@ -68,7 +82,27 @@ def segment_signature_tokens(segment):
     return tokens
 
 
-def cluster_segments(segments, distance_threshold=0.8, min_df=1, max_df=0.4):
+def _urls_in_event(e):
+    payload = e.get("payload", {}) or {}
+    ctx = e.get("context", {}) or {}
+    tab = ctx.get("active_browser_tab") or {}
+    for u in (payload.get("url"), payload.get("to_url"), tab.get("url")):
+        if u:
+            yield str(u)
+
+
+def segment_route_tokens(segment):
+    """Portal URL route slugs (e.g. 'payroll-items') touched by this segment."""
+    tokens = []
+    for e in segment["events"]:
+        for url in _urls_in_event(e):
+            m = _URL_ROUTE.search(url)
+            if m:
+                tokens.append(m.group(1))
+    return tokens
+
+
+def cluster_segments(segments, distance_threshold=0.5, min_df=1, max_df=0.4):
     """Assign a cluster id (int) to each segment, in place-compatible order.
 
     Returns a list of cluster ids parallel to `segments`. Segments whose
@@ -80,18 +114,27 @@ def cluster_segments(segments, distance_threshold=0.8, min_df=1, max_df=0.4):
         return []
 
     docs = [" ".join(segment_signature_tokens(s)) for s in segments]
+    route_docs = [" ".join(segment_route_tokens(s)) for s in segments]
 
-    non_empty_idx = [i for i, d in enumerate(docs) if d.strip()]
+    non_empty_idx = [i for i, d in enumerate(docs) if d.strip() or route_docs[i].strip()]
     if len(non_empty_idx) < 2:
         return list(range(len(segments)))
 
     try:
         vectorizer = TfidfVectorizer(min_df=min_df, max_df=max_df, sublinear_tf=True)
-        X = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+        X_text = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
     except ValueError:
         # max_df pruned every term (tiny/degenerate corpus) - fall back to no cap.
         vectorizer = TfidfVectorizer(min_df=min_df, sublinear_tf=True)
-        X = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+        X_text = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+
+    route_corpus = [route_docs[i] for i in non_empty_idx]
+    if any(d.strip() for d in route_corpus):
+        route_vectorizer = TfidfVectorizer(min_df=1, sublinear_tf=True)
+        X_route = route_vectorizer.fit_transform(route_corpus) * ROUTE_WEIGHT
+        X = sp.hstack([X_text, X_route])
+    else:
+        X = X_text
 
     Xd = X.toarray()
     row_norms = (Xd ** 2).sum(axis=1) ** 0.5

@@ -1,0 +1,226 @@
+[
+  {
+    "label": "process_1",
+    "count": 38,
+    "total_time_s": 3053.084,
+    "avg_time_s": 80.34431578947368,
+    "n_sessions": 13,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-173642-NEELA9BAF",
+      "ses_20260701-175258-LAPTOP-76QMG9DE",
+      "ses_20260701-175747-SIDDHIGUPTAB00B",
+      "ses_20260701-180923-NEELA9BAF",
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-181913-SIDDHIGUPTAB00B",
+      "ses_20260701-182634-NEELA9BAF",
+      "ses_20260701-183232-LAPTOP-76QMG9DE",
+      "ses_20260701-184201-LAPTOP-76QMG9DE",
+      "ses_20260701-190250-NEELA9BAF",
+      "ses_20260701-191537-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_2",
+    "count": 24,
+    "total_time_s": 1511.588,
+    "avg_time_s": 62.98283333333333,
+    "n_sessions": 9,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-175258-LAPTOP-76QMG9DE",
+      "ses_20260701-180923-NEELA9BAF",
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-181913-SIDDHIGUPTAB00B",
+      "ses_20260701-184201-LAPTOP-76QMG9DE",
+      "ses_20260701-190250-NEELA9BAF",
+      "ses_20260701-191537-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_10",
+    "count": 29,
+    "total_time_s": 1257.703,
+    "avg_time_s": 43.36906896551724,
+    "n_sessions": 10,
+    "sessions": [
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-175258-LAPTOP-76QMG9DE",
+      "ses_20260701-180923-NEELA9BAF",
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-181913-SIDDHIGUPTAB00B",
+      "ses_20260701-182634-NEELA9BAF",
+      "ses_20260701-183232-LAPTOP-76QMG9DE",
+      "ses_20260701-184201-LAPTOP-76QMG9DE",
+      "ses_20260701-190250-NEELA9BAF",
+      "ses_20260701-191537-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_4",
+    "count": 17,
+    "total_time_s": 1029.336,
+    "avg_time_s": 60.549176470588236,
+    "n_sessions": 6,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-173642-NEELA9BAF",
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-182634-NEELA9BAF",
+      "ses_20260701-184201-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_3",
+    "count": 15,
+    "total_time_s": 868.938,
+    "avg_time_s": 57.9292,
+    "n_sessions": 7,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-173642-NEELA9BAF",
+      "ses_20260701-175747-SIDDHIGUPTAB00B",
+      "ses_20260701-180923-NEELA9BAF",
+      "ses_20260701-183232-LAPTOP-76QMG9DE",
+      "ses_20260701-184201-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_16",
+    "count": 1,
+    "total_time_s": 564.989,
+    "avg_time_s": 564.989,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-192455-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_9",
+    "count": 13,
+    "total_time_s": 204.325,
+    "avg_time_s": 15.717307692307692,
+    "n_sessions": 12,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B",
+      "ses_20260701-173642-NEELA9BAF",
+      "ses_20260701-175258-LAPTOP-76QMG9DE",
+      "ses_20260701-175747-SIDDHIGUPTAB00B",
+      "ses_20260701-180923-NEELA9BAF",
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-181913-SIDDHIGUPTAB00B",
+      "ses_20260701-182634-NEELA9BAF",
+      "ses_20260701-183232-LAPTOP-76QMG9DE",
+      "ses_20260701-184201-LAPTOP-76QMG9DE",
+      "ses_20260701-190250-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_7",
+    "count": 1,
+    "total_time_s": 50.873,
+    "avg_time_s": 50.873,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-192455-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_6",
+    "count": 1,
+    "total_time_s": 35.844,
+    "avg_time_s": 35.844,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-192455-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_12",
+    "count": 2,
+    "total_time_s": 21.114,
+    "avg_time_s": 10.557,
+    "n_sessions": 2,
+    "sessions": [
+      "ses_20260701-173642-NEELA9BAF",
+      "ses_20260701-192455-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_0",
+    "count": 2,
+    "total_time_s": 20.613,
+    "avg_time_s": 10.3065,
+    "n_sessions": 2,
+    "sessions": [
+      "ses_20260701-171614-CHAITANYA0BCF",
+      "ses_20260701-173246-SIDDHIGUPTAB00B"
+    ]
+  },
+  {
+    "label": "process_5",
+    "count": 2,
+    "total_time_s": 18.214,
+    "avg_time_s": 9.107,
+    "n_sessions": 2,
+    "sessions": [
+      "ses_20260701-181413-LAPTOP-76QMG9DE",
+      "ses_20260701-184201-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_14",
+    "count": 1,
+    "total_time_s": 12.549,
+    "avg_time_s": 12.549,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-175747-SIDDHIGUPTAB00B"
+    ]
+  },
+  {
+    "label": "process_8",
+    "count": 1,
+    "total_time_s": 12.234,
+    "avg_time_s": 12.234,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-180923-NEELA9BAF"
+    ]
+  },
+  {
+    "label": "process_11",
+    "count": 1,
+    "total_time_s": 10.028,
+    "avg_time_s": 10.028,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-164424-CHAITANYA0BCF"
+    ]
+  },
+  {
+    "label": "process_15",
+    "count": 1,
+    "total_time_s": 9.524,
+    "avg_time_s": 9.524,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-175258-LAPTOP-76QMG9DE"
+    ]
+  },
+  {
+    "label": "process_13",
+    "count": 1,
+    "total_time_s": 9.295,
+    "avg_time_s": 9.295,
+    "n_sessions": 1,
+    "sessions": [
+      "ses_20260701-175747-SIDDHIGUPTAB00B"
+    ]
+  }
+]
