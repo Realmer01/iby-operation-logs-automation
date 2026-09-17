@@ -1,0 +1,18 @@
+# Raw provided data (client-owned, ~12GB, already in their possession).
+# Kept locally for development; not part of the submitted repo history.
+dataset_a/
+dataset_b/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Scratch / large intermediate artifacts
+*.tmp
+.cache/
