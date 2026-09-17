@@ -1,0 +1,98 @@
+{
+  "expense_settlement": {
+    "process_label_ref": "process_1 (payroll-items page, expense sub-flow)",
+    "dom": {"note_field": "#pi-note", "confirm_button": "#btn-pi-ok"},
+    "template": "経費精算確認済み。費目：{category}　金額：{amount_yen}円。規程内であることを確認した。",
+    "required_fields": ["category", "amount_yen"],
+    "auto_submit": true,
+    "notes": "Observed 5 categories (交通費精算, 出張旅費, 研修費, 接待交際費, 消耗品費). No branching seen in Dataset B - every case ends '規程内であることを確認した' (confirmed within policy). If amount exceeds a policy threshold the real system likely branches to escalation ('経費承認（管理職）') instead - see that template below."
+  },
+  "expense_approval_manager": {
+    "process_label_ref": "process_1 (payroll-items page, manager escalation sub-flow)",
+    "dom": {"note_field": "#pi-note", "confirm_button": "#btn-pi-ok"},
+    "template": "経費承認（管理職）。費目：{category}　金額：{amount_yen}円。規程確認のうえ承認。",
+    "required_fields": ["category", "amount_yen"],
+    "auto_submit": false,
+    "notes": "Manager-level approval step. Auto-generating the note text is still safe (pure formatting), but auto_submit is left false out of caution - approving a manager-tier expense item is a heavier-consequence action than the routine clerk-tier confirmation, and Dataset B alone doesn't show what threshold routes a case here vs the routine flow."
+  },
+  "payroll_change": {
+    "process_label_ref": "process_1 (payroll-items page, payroll-structure sub-flow)",
+    "dom": {"note_field": "#pi-note", "confirm_button": "#btn-pi-ok"},
+    "template": "給与変更登録。変更種別：{change_type}。適用日：{effective_date}。確認完了。",
+    "required_fields": ["change_type", "effective_date"],
+    "auto_submit": true,
+    "notes": "Observed 5 change types (扶養控除変更, 残業手当調整, 役職手当新設, 役職手当廃止, 昇給). Purely a restatement of already-visible fields - no judgment observed."
+  },
+  "it_request": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "IT申請処理完了。申請種別：{request_type}。申請者：{applicant}。情報システム部へ転送済み。",
+    "required_fields": ["request_type", "applicant"],
+    "auto_submit": true,
+    "notes": "Always forwards to IT dept - no branching. Good second-wave candidate; DOM selectors for this page weren't captured in the segments I inspected, so it's defined here to show the framework generalizes, not claimed as demo-ready."
+  },
+  "attendance_request": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "勤怠申請確認。種別：{leave_type}。取得日：{date}。問題なし承認。",
+    "required_fields": ["leave_type", "date"],
+    "auto_submit": true,
+    "notes": "Every observed instance ends '問題なし承認' (approved, no issue) - but a real leave-balance check (does the employee have enough remaining leave?) isn't visible in these logs, so real deployment needs that check added before trusting auto_submit."
+  },
+  "onboarding_verification": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "入社照合完了。採用区分：{hire_category}。照合項目すべて確認済み。",
+    "required_fields": ["hire_category"],
+    "auto_submit": false,
+    "notes": "'照合項目すべて確認済み' (all checklist items verified) is a claim about a checklist that isn't visible in the logs - auto_submit left false since we can't verify the checklist was actually completed correctly, only that the note text can be generated."
+  },
+  "inventory_adjustment": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "在庫調整登録。品番：{sku}　品名：{item_name}　調整数：{delta_units}個。",
+    "required_fields": ["sku", "item_name", "delta_units"],
+    "auto_submit": true,
+    "notes": "Pure restatement of the adjustment being made - no approval language in the template at all."
+  },
+  "contract_management": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "契約管理処理。種別：{contract_type} ({action})。期日：{due_date}。関連書類確認済み。",
+    "required_fields": ["contract_type", "action", "due_date"],
+    "auto_submit": false,
+    "notes": "Claims related documents were checked ('関連書類確認済み') - same concern as onboarding_verification. Left false pending a way to verify the document check actually happened."
+  },
+  "benefits_application": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "福利厚生申請処理完了。種別：{benefit_type}。対象：{detail}。",
+    "required_fields": ["benefit_type", "detail"],
+    "auto_submit": true,
+    "notes": "Pure restatement, no approval judgment in the template text."
+  },
+  "purchase_order": {
+    "process_label_ref": "not yet wired to a specific DOM selector - defined for scope, not demoed",
+    "dom": null,
+    "template": "発注管理処理。{order_type}：{item}　数量 {qty}　合計 {total_yen}円　{urgency}。発注書確認・登録完了。",
+    "required_fields": ["order_type", "item", "qty", "total_yen", "urgency"],
+    "auto_submit": false,
+    "notes": "High-value line items observed (up to ¥22M) - left false pending a per-amount threshold policy from the client rather than guessing one."
+  },
+  "invoice_reconciliation": {
+    "process_label_ref": "EXCLUDED from automation scope",
+    "dom": null,
+    "template": null,
+    "required_fields": [],
+    "auto_submit": false,
+    "notes": "Real branching observed: '差異なし承認' (approve, no discrepancy) vs '差異あり要確認' (discrepancy, needs review) - this is a genuine judgment call the logs don't give enough information to encode safely. Deliberately excluded rather than guessed at."
+  },
+  "budget_variance_analysis": {
+    "process_label_ref": "EXCLUDED from automation scope",
+    "dom": null,
+    "template": null,
+    "required_fields": [],
+    "auto_submit": false,
+    "notes": "Notes reference a '正正対応方針' (corrective action policy) that requires real analysis, not just restating visible numbers. Excluded."
+  }
+}

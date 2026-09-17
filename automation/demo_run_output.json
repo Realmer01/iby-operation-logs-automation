@@ -1,0 +1,65 @@
+[
+  {
+    "case_id": "P1-07010448-001",
+    "process": "expense_settlement",
+    "action": "submit",
+    "note": "経費精算確認済み。費目：交通費精算　金額：6,066円。規程内であることを確認した。",
+    "reason": null
+  },
+  {
+    "case_id": "P1-07010448-003",
+    "process": "expense_settlement",
+    "action": "submit",
+    "note": "経費精算確認済み。費目：研修費　金額：37,079円。規程内であることを確認した。",
+    "reason": null
+  },
+  {
+    "case_id": "PC-0705-01",
+    "process": "payroll_change",
+    "action": "submit",
+    "note": "給与変更登録。変更種別：扶養控除変更。適用日：2026-07-05。確認完了。",
+    "reason": null
+  },
+  {
+    "case_id": "PC-0705-02",
+    "process": "payroll_change",
+    "action": "submit",
+    "note": "給与変更登録。変更種別：昇給。適用日：2026-07-09。確認完了。",
+    "reason": null
+  },
+  {
+    "case_id": "P1-07087372-004",
+    "process": "expense_approval_manager",
+    "action": "needs_review",
+    "note": "経費承認（管理職）。費目：接待交際費　金額：129,596円。規程確認のうえ承認。",
+    "reason": "process configured as auto_submit=false (see templates.json notes)"
+  },
+  {
+    "case_id": "P1-BROKEN-001",
+    "process": "expense_settlement",
+    "action": "needs_review",
+    "note": null,
+    "reason": "missing required field(s): amount_yen"
+  },
+  {
+    "case_id": "IT-0701-01",
+    "process": "it_request",
+    "action": "submit",
+    "note": "IT申請処理完了。申請種別：ICカード再発行申請。申請者：石田 美奈。情報システム部へ転送済み。",
+    "reason": null
+  },
+  {
+    "case_id": "INV-2026-7345",
+    "process": "invoice_reconciliation",
+    "action": "needs_review",
+    "note": null,
+    "reason": "process excluded from automation scope (see templates.json notes)"
+  },
+  {
+    "case_id": "X-0001",
+    "process": "some_future_process_not_yet_defined",
+    "action": "needs_review",
+    "note": null,
+    "reason": "unrecognized process 'some_future_process_not_yet_defined'"
+  }
+]
