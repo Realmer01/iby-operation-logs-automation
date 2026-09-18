@@ -3,7 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from segmenter import find_burst_ends, build_segments, detect_boundaries, active_app_name  # noqa: E402
+from segmenter import find_burst_ends, build_segments, detect_boundaries  # noqa: E402
 
 BASE_MS = 1_800_000_000_000  # arbitrary fixed epoch ms, so timestamps are deterministic
 
@@ -61,19 +61,15 @@ class TestBuildSegments(unittest.TestCase):
         self.assertEqual(detect_boundaries([]), [])
 
 
-class TestActiveAppName(unittest.TestCase):
-    def test_prefers_context_active_app(self):
-        e = make_event(0, app_name="Excel")
-        self.assertEqual(active_app_name(e), "Excel")
-
-    def test_falls_back_to_app_switch_payload(self):
-        e = {
-            "timestamp_ms": BASE_MS,
-            "event_type": "app_switch",
-            "context": {},
-            "payload": {"new_app": {"app_name": "Notepad"}},
-        }
-        self.assertEqual(active_app_name(e), "Notepad")
+class TestFinalEventIncluded(unittest.TestCase):
+    def test_last_event_is_not_dropped(self):
+        # One long segment; the final event must land inside it (the
+        # half-open slice used to exclude every session's last event).
+        events = [make_event(i * 500) for i in range(40)]  # 0 .. 19.5s
+        segments = build_segments(events, min_segment_s=1.0)
+        self.assertTrue(segments)
+        last_ms = events[-1]["timestamp_ms"]
+        self.assertEqual(int(segments[-1]["end"].timestamp() * 1000), last_ms)
 
 
 if __name__ == "__main__":

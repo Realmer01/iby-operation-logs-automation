@@ -1,14 +1,60 @@
 """One more quick check: does unioning burst-end boundaries with hub-app-entry
-boundaries beat burst-alone (F1 0.521)? Fixed params from the burst grid
-search winner (gap=0.5, min_len=3, merge_eps=5.0)."""
+boundaries beat burst-alone (F1 0.521 at the time of this experiment)?
+Answer was no (F1 0.510), so hub-app-entry was dropped from the segmenter
+rather than kept as a second signal - see src/segmenter.py's docstring.
+
+The hub-app helpers (`runs`, `detect_hub_app`) this experiment needs were
+removed from src/segmenter.py once that decision was made, so they're kept
+here instead: this script documents a real experiment in the calibration
+trail and should stay runnable, but production code shouldn't carry helpers
+only a rejected approach uses.
+"""
 import sys, os
+from collections import Counter
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from loader import list_sessions, load_session_events, gt_executions
-from segmenter import event_dt, runs, detect_hub_app
+from segmenter import event_dt
 from check_burst_signal import find_burst_ends_param, merge_close
 
 DATASET_DIR = os.path.join(os.path.dirname(__file__), "..", "dataset_a")
 TOLERANCE_S = 3.0
+
+
+def _active_app_name(e):
+    ctx = e.get("context", {}) or {}
+    app = ctx.get("active_app") or {}
+    name = app.get("app_name")
+    if name:
+        return name
+    if e.get("event_type") == "app_switch":
+        return (e.get("payload", {}) or {}).get("new_app", {}).get("app_name")
+    return None
+
+
+def runs(events):
+    """Collapse consecutive events sharing an active app into runs."""
+    out = []
+    cur_app = None
+    cur_start = None
+    for i, e in enumerate(events):
+        app = _active_app_name(e)
+        if i == 0 or app != cur_app:
+            if i > 0:
+                out.append({"app": cur_app, "start_t": event_dt(events[cur_start])})
+            cur_app = app
+            cur_start = i
+    if events:
+        out.append({"app": cur_app, "start_t": event_dt(events[cur_start])})
+    return out
+
+
+def detect_hub_app(events):
+    """Hub app = the app with the most separate visits (runs), not most events."""
+    visit_counts = Counter(r["app"] for r in runs(events) if r["app"] is not None)
+    if not visit_counts:
+        return None
+    return visit_counts.most_common(1)[0][0]
 
 
 def hub_entry_times(events):

@@ -95,7 +95,8 @@ further since the deliverable is scored on label *consistency*, not
 purity down to the correct code count, and time was limited.
 
 **Produced `segments.jsonl`** for all 15 Dataset B sessions: 150 segments,
-21 labels, schema-validated.
+21 labels, schema-validated. (Both figures shifted slightly on Day 2 after
+an off-by-one fix - 152 segments, 17 labels - see below.)
 
 **What I used generative AI for:** the whole build (Claude Code) — writing
 the loader/segmenter/labeler/eval scripts, running the calibration sweeps,
@@ -201,3 +202,57 @@ shouldn't be edited to add "how to read this repo" content.
 (remote push vs. zip vs. something the client specified outside this
 README) and whether the report needs converting to PDF/Word - both
 need the user's input, not something to decide unilaterally.
+
+**Code review pass.** Went back through the codebase looking for real
+problems rather than re-reading it for reassurance. Measured two
+hypotheses before acting on either, and both turned out wrong: repeated
+`datetime` construction in the segmenter looked like an obvious
+inefficiency but is negligible (0.001s per 2,000 events; JSON parsing
+dominates at 0.15s), and I expected segment coverage to be alarmingly
+low but it's 82% of recorded wall time. Not optimizing either - but the
+coverage figure went into the report, since Step 2's duration numbers
+are shares of that 82%, not of total recorded time.
+
+What was actually wrong:
+- **`scripts/check_combined_signal.py` was broken** - `ImportError`,
+  because it imports `runs`/`detect_hub_app`, which I deleted from
+  `segmenter.py` when the hub-app approach lost to burst detection. A
+  reviewer running the calibration trail would have hit a crash. Fixed
+  by making the script self-contained (the helpers live there now, not
+  in production code) - it reproduces the original F1 0.510 exactly,
+  which confirms the restored helpers match what the experiment
+  originally ran.
+- **Stale number in `segmenter.py`'s docstring** - it headlined the
+  burst method at F1 0.521, its score at an intermediate stage, which
+  reads as the current figure. Now states the actual current numbers.
+- **Dead code** - `active_app_name()` was used only by its own unit
+  test; nothing in the pipeline called it (the labeler does its own
+  extraction). Removed, same as `load_gt()` earlier.
+- **Off-by-one** - the sentinel boundary was the last event's own
+  timestamp, and the segment slice is half-open, so every session's
+  final event was silently excluded from every segment. Fixed and
+  covered by a test; effect on results was negligible (F1 0.711 ->
+  0.710), which is why it survived this long unnoticed.
+
+**Evaluation rigor (the change I think matters most).** The evaluation
+only ever measured segment *starts* within a ±3s tolerance. That's a
+half-metric: a segment that starts correctly and then runs ten times too
+long scored as a clean hit, and the deliverable is start+end intervals,
+not starts. Added interval-overlap (IoU) scoring and, separately, three
+trivial baselines - because "F1 0.710" is unfalsifiable without
+something to compare it against.
+
+I expected this to make the results look worse. It did the opposite:
+mean IoU 0.754 with 85.9% of ground-truth executions matched at IoU >=
+0.5, against 0.558 / 59.0% for the best baseline (fixed 30s cuts) and
+0.442 / 31.0% for "every app_switch is a boundary". So the segmentation
+holds up on the stricter measure, and now there's evidence it earns its
+complexity rather than just an unanchored number. Worth noting that had
+it gone the other way I'd have reported the worse number - a metric you
+only trust when it flatters you isn't a metric.
+
+Also added the O(n²) clustering scalability limit to the report's risk
+table. It's invisible at this sample size (~100MB at 2,241 segments) but
+the client's stated problem is logs piling up untouched, so their real
+corpus is where it breaks - the kind of thing that's cheap to flag now
+and expensive to discover during rollout.

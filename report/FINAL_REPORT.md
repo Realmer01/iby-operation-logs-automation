@@ -10,17 +10,43 @@ account this report summarizes).
 
 Segmentation ended up rule-based (idle-gap and hub-app signals both tested
 and rejected in favor of app_switch-burst detection + browser navigation
-events), calibrated against Dataset A's 1,752 ground-truth boundaries:
-**boundary F1 = 0.711** (precision 0.63, recall 0.81). Labeling uses
-TF-IDF over window-title/extracted-text tokens plus a separately-weighted
-portal URL-route signal, clustered with agglomerative clustering:
-**process_purity ≈ 0.70** on Dataset A's 15 true codes, and **88% cluster-
-route-purity** on Dataset B's recoverable URL-route proxy.
+events), calibrated against Dataset A's 1,752 ground-truth executions.
+Measured three ways, because a single number here is easy to mislead with:
+
+| Strategy | Start-boundary F1 | Mean IoU | Matched at IoU ≥ 0.5 |
+|---|---|---|---|
+| **This segmenter** | **0.710** (P 0.63 / R 0.81) | **0.754** | **85.9%** |
+| Baseline: fixed 30s cuts | 0.146 | 0.558 | 59.0% |
+| Baseline: fixed 60s cuts | 0.104 | 0.454 | 32.5% |
+| Baseline: every `app_switch` is a boundary | 0.015 | 0.442 | 31.0% |
+
+Two things worth being explicit about. First, **start-boundary F1 only
+scores where segments begin** - a segment that starts correctly then runs
+far too long still counts as a hit - so the interval-overlap (IoU) column
+is the more honest measure of whether recovered units of work actually
+line up with real ones, and it's reported alongside rather than instead
+of F1. Second, **the baselines exist because 0.710 is meaningless in
+isolation**; they show the approach is decisively better than trivial
+strategies (4.9x the F1 and +0.20 mean IoU over the best baseline) rather
+than asking the reader to take the number on faith.
+
+Labeling uses TF-IDF over window-title/extracted-text tokens plus a
+separately-weighted portal URL-route signal, clustered with agglomerative
+clustering: **process_purity ≈ 0.70** on Dataset A's 15 true codes, and
+**88% cluster-route-purity** on Dataset B's recoverable URL-route proxy.
+
+Segments cover **145.5 of 176.2 recorded minutes (83%)** across Dataset B;
+the remaining 17% is time that fell into no segment at all - short
+fragments below the 8-second minimum, and genuine gaps between pieces of
+work. That residual is expected (the README notes unrelated operations
+are mixed into the stream) but is stated here rather than left implicit,
+since every Step 2 duration figure below is a share of the 83%, not of
+total recorded time.
 
 These numbers are reported as-is, not cherry-picked from a longer sweep -
 the README explicitly frames "good enough" as a judgment call, not a
 hidden threshold, and un-picked thresholds are noted in `WORKLOG.md`.
-`segments.jsonl` (150 segments, 17 labels, all 15 Dataset B sessions) is
+`segments.jsonl` (152 segments, 17 labels, all 15 Dataset B sessions) is
 the Step 1 deliverable.
 
 ---
@@ -38,7 +64,7 @@ distinct staff members** (inferred from the 4 distinct machine IDs across
 functionally one shared portal architecture, reached through the same
 browser).
 
-The segmenter recovered 150 segments totaling ~145 minutes of logged
+The segmenter recovered 152 segments totaling ~145 minutes of logged
 activity, clustering into a handful of genuinely distinct, recurring
 processes plus a long tail of small/rare clusters. The top 5 by total
 time, all touching **all 4 staff members**:
@@ -51,9 +77,12 @@ time, all touching **all 4 staff members**:
 | 4 | Benefits applications (福利厚生申請) | `social-insurance` | 17 | 6/15 | 17.2 min | 61s |
 | 5 | Resident tax processing (住民税・その他) | `resident-tax` | 15 | 7/15 | 14.5 min | 58s |
 
-(`process_9`, a small/short "dashboard" cluster with 13 sessions but only
-15.7s average duration, is almost certainly navigation/noise rather than
-a real process - excluded from ranking.)
+(One further cluster - 15 segments spread across 13 of 15 sessions but
+averaging only 16s each, all sitting on the portal's `dashboard` route -
+is almost certainly navigation/noise rather than a real process, and is
+excluded from the ranking. Cluster *numbers* in `segments.jsonl` are
+arbitrary and shift if the pipeline is re-run, so processes are
+identified here by route and size rather than by label ID.)
 
 ### What each process actually consists of
 
@@ -250,6 +279,7 @@ in production minutes.
 | **DOM selectors drift** | The selectors in `templates.json` (`#pi-note`, `#btn-pi-ok`) were captured from one snapshot of the real system; any front-end update to that portal breaks the connector silently unless it's tested against selector presence, not just "did the click happen." | Not built yet (see Step 3 scope), but the connector should fail closed (routes to needs_review) rather than clicking blind if the expected selector isn't found - this is a build-time requirement, flagged now before that code exists. |
 | **Field data reliability** | `DATA_SCHEMA.md` itself flags `text_input_complete` as unreliable, and this prototype leans on `extracted_text`/DOM attributes instead for exactly that reason - but a real connector reading live DOM values has its own failure modes (a field not yet rendered, a stale value) that this log-based analysis can't observe. | The engine already degrades safely on missing/malformed fields (see `demo_run.py`'s `P1-BROKEN-001` case) - the same discipline needs to extend to the connector layer once built: verify a field's value looks well-formed before trusting it, don't submit on a partial read. |
 | **No live system to validate against during this engagement** | Confirmed during Step 3 (Playwright install failure, and more fundamentally no server to point it at even if the install had succeeded). | This is the single biggest reason the prototype's scope stops at the templating engine. Recommended next step is a short validation pass *with* the client's actual system before any auto-submit flag goes live, not skipping straight to production. |
+| **The Step 1 pipeline won't scale to the client's actual log volume** | Measured, not assumed: the labeler densifies its TF-IDF matrix and uses agglomerative clustering, which is O(n²) in memory. At Dataset A's 2,241 segments that's ~100MB and fine; at roughly 10x that it becomes multiple GB and falls over. The client's own framing is that "the logs have been piling up untouched," so the real corpus is materially larger than the 78k events analyzed here - this approach would hit that wall during a real deployment, not in this evaluation. | Not a blocker for the analysis delivered here (which is a one-off study, not a running service), but if segmentation is productionized the clustering step needs replacing with something streaming/approximate (MiniBatchKMeans, HDBSCAN, or a precomputed sparse distance matrix), not just given a bigger machine. Flagged now because it's invisible at sample scale and expensive to discover late. |
 | **Governance / audit trail** | Not evidenced in the logs one way or the other - the portal shows no visible "who approved this" trail beyond the acting user's own session, which is a governance gap independent of automation. | Any rollout should log which submissions were engine-generated vs. human-typed (the existing `note`/`reason` fields in this prototype's output already separate these), so an auditor can distinguish them after the fact. |
 
 ---

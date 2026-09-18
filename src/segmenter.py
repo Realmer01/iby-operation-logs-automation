@@ -5,7 +5,7 @@ produces many app_switch events in quick succession when a person is looking
 for the right window to resume or start a task; the moment such a burst ends
 (they settle into an app and start real work) reliably marks a segment start.
 
-This beat two alternatives tried on Dataset A's 1,752 ground-truth boundaries:
+Approaches tried on Dataset A's 1,752 ground-truth boundaries, in order:
   - idle-time gap alone:                    unusable (heavy distribution overlap,
                                              see scripts/calibrate_gaps.py)
   - "return to session hub app" alone:      F1 0.055 (scripts/check_structural_signal.py -
@@ -13,12 +13,22 @@ This beat two alternatives tried on Dataset A's 1,752 ground-truth boundaries:
                                              it was correct, but hub-app runs often span
                                              several consecutive executions of the same
                                              process with no detectable sub-boundary)
-  - app_switch burst (this file):           F1 0.521 (precision 0.46, recall 0.60),
+  - app_switch burst alone:                 F1 0.521 (precision 0.46, recall 0.60),
                                              tuned via scripts/check_burst_signal.py
   - burst UNION hub-app-entry:              F1 0.510 - no better than burst alone,
                                              so hub-app-entry was dropped rather than kept
                                              as a second signal, to avoid adding complexity
                                              (and false positives) for no accuracy gain.
+  - THIS FILE as it now stands, i.e. burst
+    + browser_navigation + adaptive gap
+    fallback + 8s minimum segment:          F1 0.710 (precision 0.63, recall 0.81),
+                                             mean IoU 0.754, 85.9% of ground-truth
+                                             executions matched at IoU >= 0.5.
+                                             Best trivial baseline (fixed 30s cuts)
+                                             manages F1 0.146 / mean IoU 0.558.
+                                             See scripts/evaluate_segmenter.py - note
+                                             F1 alone only scores segment *starts*,
+                                             which is why IoU is reported with it.
 
 Fallback: Dataset B sessions mostly don't alt-tab between apps at all (work
 happens inside one browser window - see WORKLOG.md), so the burst signal,
@@ -32,7 +42,7 @@ Dataset A's. browser_navigation events are also always treated as boundary
 candidates - a page change is a content-agnostic proxy for "moved to a new
 piece of work" that doesn't depend on how many apps a workflow touches.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 BURST_GAP_S = 0.5
 MIN_BURST_LEN = 3
@@ -44,18 +54,6 @@ DEFAULT_MIN_SEGMENT_S = 8.0
 
 def event_dt(e):
     return datetime.fromtimestamp(e["timestamp_ms"] / 1000, tz=timezone.utc)
-
-
-def active_app_name(e):
-    """Best-effort active app name for an event (used by the labeler, not boundaries)."""
-    ctx = e.get("context", {}) or {}
-    app = ctx.get("active_app") or {}
-    name = app.get("app_name")
-    if name:
-        return name
-    if e.get("event_type") == "app_switch":
-        return (e.get("payload", {}) or {}).get("new_app", {}).get("app_name")
-    return None
 
 
 def find_burst_ends(events, burst_gap_s=BURST_GAP_S, min_burst_len=MIN_BURST_LEN):
@@ -144,7 +142,11 @@ def build_segments(events, min_segment_s=DEFAULT_MIN_SEGMENT_S, **boundary_kwarg
         return []
 
     boundaries = detect_boundaries(events, **boundary_kwargs)
-    boundaries.append(event_dt(events[-1]))  # sentinel end
+    # Sentinel is one tick past the last event so that the final event falls
+    # inside the last segment - the slice below is half-open (< seg_end), so
+    # using the last event's own timestamp would drop it from every segment.
+    last_t = event_dt(events[-1])
+    boundaries.append(last_t + timedelta(milliseconds=1))
 
     segments = []
     ptr = 0
