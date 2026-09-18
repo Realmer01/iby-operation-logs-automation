@@ -1,3 +1,16 @@
+## Submitted by
+
+- **Full Name:** Anish Karthik Ayyagari
+- **University:** IIT Kharagpur
+- **Department / Major:** Bioscience and Biochemical Engineering, Bachelor of Technology
+- **Email:** anishkarthik0203@gmail.com
+
+See `SUBMISSION.md` for what's in this repository and where to start
+(`report/FINAL_REPORT.md`, `WORKLOG.md`, `segments.jsonl`). Everything
+below this line is the original assignment specification, unmodified.
+
+---
+
 # Intern Selection Task: From Operation Logs to an Automation Proposal
 
 **Duration:** 7 days
