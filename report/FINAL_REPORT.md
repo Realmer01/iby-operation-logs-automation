@@ -8,6 +8,34 @@ account this report summarizes).
 
 ## 1. Step 1 summary (detail in WORKLOG.md)
 
+### Approaches considered before building
+
+Three options were compared before writing segmentation code, since
+picking wrong is expensive to unwind on a 2-day budget:
+
+1. **Rule-based heuristics + clustering** - no dependencies, fully
+   deterministic and reproducible, fast to iterate and easy to defend.
+   Ceiling limited by whatever signal can be found by hand.
+2. **A supervised model trained on Dataset A** - could in principle push
+   boundary accuracy higher, but its main strength doesn't transfer:
+   the README states Dataset B is different departments, processes and
+   applications, so a *labeller* trained on A's process identities is
+   worthless on B. Only a generic boundary detector would carry over,
+   for substantially more work and a real risk of fitting A's synthetic
+   generation quirks rather than real structure.
+3. **LLM-assisted segmentation/labeling** - the strongest option for
+   handling Japanese process semantics and step-to-step variation, but
+   it required API access that wasn't available for this engagement,
+   and would have added cost, latency, non-determinism and an external
+   failure mode to debug under deadline.
+
+**Chose (1).** (2) was rejected on transfer grounds more than effort;
+(3) was rejected on availability, with the fallback plan of using an LLM
+only for the labeling step if the rule-based approach proved clearly
+insufficient - it didn't, so that was never needed.
+
+### Result
+
 Segmentation ended up rule-based (idle-gap and hub-app signals both tested
 and rejected in favor of app_switch-burst detection + browser navigation
 events), calibrated against Dataset A's 1,752 ground-truth executions.
@@ -224,10 +252,9 @@ not silently claimed as done.
 
 ### Why this implementation form (and what was rejected)
 
-- **Rejected: LLM agent.** No confirmed API access for this engagement
-  (see `IMPLEMENTATION_PLAN.md`), and more importantly the actual task
-  here needs zero judgment - it's 1:1 field substitution into a fixed
-  sentence. An LLM adds latency, cost, and a new failure mode (an
+- **Rejected: LLM agent.** No LLM API access was available for this
+  engagement, and more importantly the actual task here needs zero
+  judgment - it's 1:1 field substitution into a fixed sentence. An LLM adds latency, cost, and a new failure mode (an
   occasionally-wrong paraphrase) to a job that a plain `str.format()`
   does perfectly and deterministically. Reaching for an LLM here would
   be solving a problem that doesn't exist at the expense of one that
@@ -308,26 +335,60 @@ in production minutes.
 
 ## 6. Time allocation
 
-Given 2 days instead of 7, prioritized in this order and stopped once
-"good enough" was reached at each stage rather than optimizing further:
+This submission was produced in **2 days against the nominal 7-day
+window**, so the allocation below is a record of triage under a real
+constraint, not a plan executed at leisure. The governing rule was to
+stop at "good enough" at each stage rather than optimize, and to spend
+the freed time on verifying what was built instead of building more.
 
-- **~40% (Day 1 morning-early afternoon): Step 1.** This blocks
-  everything downstream, so it went first. Included two real dead ends
-  (idle-gap segmentation, hub-app-only segmentation) that are reported
-  honestly in `WORKLOG.md` rather than only showing the approach that
-  worked - a 2-day budget doesn't allow re-deriving these later if asked,
-  so they're recorded now.
-- **~25% (Day 1 late afternoon): Step 2.** Went past pure aggregation
-  (frequency/duration tables) into reading actual event-level content,
-  because that's what turned "here are 5 big clusters" into "here is a
-  concrete, evidenced automation target with a known DOM footprint" -
-  the aggregation alone wouldn't have been enough to justify Step 3's
-  scope decision.
-- **~20% (Day 1 evening): Step 3.** Deliberately scoped down mid-build
-  (dropped the browser-driving layer) when it became clear that layer
-  couldn't be validated in the time/environment available, rather than
-  shipping an unvalidated integration and calling it done.
-- **~15% (remaining): this report + WORKLOG.md finalization.** Written
-  incrementally alongside the work (WORKLOG.md) rather than
-  reconstructed from memory at the end, so the "what didn't work"
-  sections are accurate rather than retrospectively cleaned up.
+**Day 1 — get all three steps standing (~75% of total effort)**
+
+- **~35%: Step 1.** This blocks everything downstream, so it went first.
+  Included two real dead ends (idle-gap segmentation, then hub-app
+  segmentation, which scored F1 0.055 in practice despite looking strong
+  in an isolated check) - both recorded in `WORKLOG.md` rather than
+  quietly replaced by the approach that worked.
+- **~20%: Step 2.** Went past pure aggregation (frequency/duration
+  tables) into reading actual event-level content. That's what turned
+  "here are 5 big clusters" into "here is a concrete automation target
+  with a known DOM footprint" - the aggregates alone would not have
+  justified Step 3's scope decision.
+- **~20%: Step 3.** Deliberately scoped down mid-build, dropping the
+  browser-driving layer once it was clear it couldn't be validated in
+  this environment, rather than shipping an unvalidated integration and
+  calling it done.
+
+**Day 2 — verify and harden rather than add (~25%)**
+
+The single most useful decision of the two days was to spend Day 2 not
+building anything new. Four passes, each of which found something:
+
+- **Verification pass:** confirmed the pipeline reproduces
+  `segments.jsonl` bit-for-bit, added a schema validator and unit tests.
+  Writing tests surfaced a latent crash in the labeler that the real
+  datasets happen never to trigger.
+- **Spec re-audit:** re-read the README line by line looking for missed
+  requirements rather than re-reading my own report for reassurance.
+  Found that "work is not contiguous" - the *first* difficulty the
+  README names - had never been measured, only assumed. It turned out
+  to be handled (87.3%), but I had no evidence either way until I looked.
+- **Code review pass:** found a committed script that crashed on import,
+  a stale accuracy figure in a docstring, dead code, and an off-by-one
+  dropping each session's last event.
+- **Evaluation rigor:** replaced a start-boundary-only metric with
+  interval IoU plus three baselines, because the original number was
+  both incomplete and unfalsifiable.
+Reporting ran throughout both days rather than as a final block:
+`WORKLOG.md` was written alongside the work, not reconstructed from
+memory afterwards, which is why its "what didn't work" entries are
+specific about failures that a retrospective write-up would have
+quietly smoothed over.
+
+**What I would do with a full 7 days**, in priority order: build and
+validate the browser connector against a client staging instance (the
+one thing standing between this prototype and actual value); DOM-wire
+and field-validate the remaining template families; and revisit the
+~13% of interrupted executions that currently receive inconsistent
+labels. Notably, none of those are "improve the F1 score" - the
+segmentation is already well past the point of diminishing returns
+relative to what the client can act on.

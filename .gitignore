@@ -13,6 +13,11 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+
 # Scratch / large intermediate artifacts
 *.tmp
 .cache/
