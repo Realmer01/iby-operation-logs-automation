@@ -11,7 +11,24 @@ committing a copy isn't what "include git history" is asking for).
 
 **Explored the data** (`DATA_SCHEMA.md`, sample `events.jsonl`/`gt.jsonl`/
 `gt_manifest.json`) to understand the actual event shapes before designing
-anything.
+anything. Two deliberate decisions from this pass, both still true in the
+final code:
+- **Never read `text_input_complete`.** `DATA_SCHEMA.md` flags it as
+  unreliable (missing content on some entries, non-text-input events
+  mixed in). Everywhere the pipeline needs on-screen text, it reads
+  `context.extracted_text` and window titles instead - not a workaround
+  bolted on later, just never touched the unreliable field to begin with.
+- **Calibrate against `gt_manifest.json`, not raw `gt.jsonl`.**
+  `DATA_SCHEMA.md` also flags `gt.jsonl`-specific quirks (duplicate
+  `process_started` emissions, `process_switched_out` not always pairing
+  with a start) and says to verify consistency before relying on it.
+  `gt_manifest.json` is the already-reconciled executions summary, so
+  every evaluation script (`evaluate_segmenter.py`, `evaluate_labeler.py`)
+  reads that instead of re-deriving (and re-risking) the same
+  reconciliation from the raw stream. `src/loader.py` originally had a
+  `load_gt()` for the raw file that ended up unused everywhere - removed
+  it during cleanup rather than leave dead code implying it was load-
+  bearing.
 
 **Segmentation approach.** Considered three options (rule-based heuristic,
 a trained boundary/label model, LLM-assisted) — recorded the comparison
@@ -138,3 +155,49 @@ does `amount_yen` actually look like a yen amount) rather than just
 presence; get an operator to confirm the checklist/document-verification
 claims (onboarding, contract management) are safe to automate before
 building that connector too.
+
+## Day 2 — 2026-09-18
+
+**Verification pass.** Re-ran the full pipeline from a clean state and
+confirmed `scripts/run_dataset_b.py` reproduces the committed
+`segments.jsonl` bit-for-bit. Wrote `scripts/validate_segments.py`
+(schema/timestamp/session_id checks) rather than relying on the ad hoc
+check I'd done by hand earlier - the earlier check wasn't in the repo,
+so it wasn't actually verifiable by anyone else.
+
+Wrote unit tests for the three core modules (`tests/`, stdlib
+`unittest`, no new dependency). Testing `labeler.cluster_segments`
+directly (not just through the real dataset) surfaced a real crash: a
+batch where every segment has route signal but zero free-text signal
+crashes `TfidfVectorizer` on an all-empty-string corpus. This case
+doesn't occur in Dataset A or B, so it never showed up before - fixed
+it anyway (skip the text vectorizer for that batch, rely on the route
+feature alone) and re-confirmed `segments.jsonl`'s actual output is
+unchanged.
+
+**README re-audit.** Went back through `README.md` and `DATA_SCHEMA.md`
+line by line against everything delivered so far, specifically looking
+for anything asked for that got missed rather than re-reading my own
+report for confirmation bias. Found two real gaps:
+- The Step 2 "different handling patterns" question had only one
+  qualitative example (process #1), not the quantified answer across
+  all top processes the README's phrasing implies. Fixed: computed an
+  app-mix breakdown (browser-only / opens Word / opens Excel / other)
+  for all 5 top processes and added the table to the report - this
+  also surfaced a real finding I'd have otherwise missed, that #1 is
+  meaningfully more heterogeneous (no variant above 34%) than #2-5
+  (dominated 73-92% by a single "opens Word" variant), which matters
+  for why #1 rather than #2-5 was the safer confirmation-step target.
+- `gt.jsonl` vs `gt_manifest.json` and the `text_input_complete`
+  avoidance were true in the code from Day 1 but never stated as
+  deliberate decisions anywhere - added explicit notes above (Day 1
+  section) and in `src/loader.py`'s docstring.
+
+Added `SUBMISSION.md` as a candidate-authored entry point, since
+`README.md`/`DATA_SCHEMA.md` are the client's unmodified spec and
+shouldn't be edited to add "how to read this repo" content.
+
+**Still open, and out of my hands:** how this actually gets submitted
+(remote push vs. zip vs. something the client specified outside this
+README) and whether the report needs converting to PDF/Word - both
+need the user's input, not something to decide unilaterally.

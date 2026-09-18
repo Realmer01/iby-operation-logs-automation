@@ -86,13 +86,29 @@ out of scope below.
 
 ### Variant check
 
-Within the #1 process (expense settlement / payroll change), the apps
-touched vary by case: most cases stay entirely in the browser, but a
-meaningful minority pull in Word (contract/checklist documents) or Excel
-(attached spreadsheets) before returning to confirm. This matches the
-README's framing that the same process doesn't always follow the same
-steps - the confirmation-note step is constant, but what precedes it
-(a quick lookup vs. opening and reading an attachment) differs by case.
+For each of the top 5 processes, classified every execution by which
+desktop app (beyond the browser) it touched, if any:
+
+| Process | Browser-only | Opens Word | Opens Excel | Other (Notepad/Explorer/...) |
+|---|---|---|---|---|
+| #1 Expense settlement / payroll change (n=38) | 18% | 34% | 18% | 29% |
+| #2 Onboarding (n=24) | 0% | 92% | 8% | 0% |
+| #3 Attendance / leave requests (n=29) | 7% | 86% | 3% | 3% |
+| #4 Benefits applications (n=17) | 0% | 82% | 6% | 12% |
+| #5 Resident tax processing (n=15) | 20% | 73% | 0% | 7% |
+
+This confirms the README's framing that the same process doesn't always
+follow the same steps, but shows it's not uniform across processes: #1
+is the most heterogeneous (its executions split across all four buckets,
+no single pattern above 34%), while #2-5 are dominated by a single
+variant (opening a Word document - a checklist or notice template)
+occurring in 73-92% of cases. That skew matters for scoping: #1's
+variety is part of why its confirmation-note step (constant across all
+four buckets - the branching is in *what precedes it*, not the
+confirmation itself) was the safer automation target, while #2-5's
+Word-heavy majority variant is a natural second-wave candidate once a
+document-templating capability exists (not built here - see Step 3
+scope).
 
 ### Prioritized automation candidates
 

@@ -44,19 +44,6 @@ def load_session_events(dataset_dir, session_id):
     return events
 
 
-def load_gt(dataset_dir, session_id):
-    """Return list of gt.jsonl records for a session (dataset_a only)."""
-    path = os.path.join(dataset_dir, session_id, "gt.jsonl")
-    records = []
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            records.append(json.loads(line))
-    return records
-
-
 def load_gt_manifest(dataset_dir, session_id):
     path = os.path.join(dataset_dir, session_id, "gt_manifest.json")
     with open(path, encoding="utf-8") as f:
@@ -64,7 +51,17 @@ def load_gt_manifest(dataset_dir, session_id):
 
 
 def gt_executions(dataset_dir, session_id):
-    """Flatten gt_manifest.json into a list of (code, family_name, case_id, start_ts, end_ts)."""
+    """Flatten gt_manifest.json into a list of (code, family_name, case_id, start_ts, end_ts).
+
+    Deliberately reads gt_manifest.json's pre-aggregated executions list
+    rather than parsing raw gt.jsonl events: DATA_SCHEMA.md documents that
+    gt.jsonl sometimes emits duplicate process_started events and that
+    process_switched_out doesn't always pair with every start, and says
+    to "verify consistency yourself before relying on it." gt_manifest.json
+    is already that verified, deduplicated summary, so calibration here
+    is built on it directly instead of re-deriving (and re-risking) the
+    same reconciliation the manifest already did.
+    """
     manifest = load_gt_manifest(dataset_dir, session_id)
     out = []
     for proc in manifest.get("processes", []):
