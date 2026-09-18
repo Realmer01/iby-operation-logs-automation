@@ -191,27 +191,39 @@ scope).
 
 ### Prioritized automation candidates
 
-Ranked by (a) total time consumed, (b) how many of the 4 staff it
-affects, (c) confirmed absence of real judgment (from reading actual
-note text, not assumed):
+Ranked by (a) time consumed, (b) how many of the 4 staff it affects,
+(c) confirmed absence of real judgment (from reading actual note text,
+not assumed), and critically (d) **whether the logs contain enough to
+specify it correctly** - an opportunity that can't be specified can't be
+built, however large it looks.
 
-1. **Expense settlement / payroll change confirmation** - largest by
-   time (35% of all logged time), touches every staff member, and the
-   confirmation step for the routine sub-flow (`expense_settlement`,
-   `payroll_change`) shows zero branching across every instance observed.
-   **Highest-priority target - this is what Step 3 builds.**
-2. **IT request forwarding** - smaller in total time than the top 5
-   above, but included here because it's unambiguously judgment-free
-   (always forwards to IT dept, no branching observed at all) and its
-   template was already fully characterized during Step 2 - cheapest
-   next addition to the same engine.
-3. **Onboarding / attendance / benefits confirmations** - same
-   read-fields-format-sentence shape, but each references a claim
-   (checklist completed, leave balance checked) that isn't independently
-   verifiable from the logs alone - see the templates.json notes for
-   exactly which fields are the blocker on each. Second-wave candidates,
-   pending that verification being available.
-4. **Invoice reconciliation / budget variance analysis** - explicitly
+That fourth criterion changes the order, so it's worth being explicit:
+the single largest automatable-looking block is *not* ranked first.
+
+1. **Expense settlement / payroll change confirmation** - the routine
+   sub-flow shows zero branching across every instance observed, and is
+   fully specified by the logs (12 exact templates from 260 real note
+   strings, plus working DOM selectors). Worth **5.8%** of attributed
+   time - modest, but buildable today with no external dependency.
+   **Chosen for Step 3, on specifiability rather than size.**
+2. **Word document generation for onboarding / leave / benefits** -
+   **20.9%** of attributed time, 3.6x candidate #1, and the biggest
+   single opportunity in the data. Ranked second only because the logs
+   show Word being *used* without showing the templates or field
+   mappings, so it cannot be specified from this evidence alone. Blocked
+   on one thing: obtaining the .docx templates plus a worked example per
+   process. **This should be the next thing built**, and it extends the
+   same template-registry design rather than replacing it.
+3. **IT request forwarding** - small in time, but unambiguously
+   judgment-free (always forwards to IT, no branching at all) and its
+   template was already fully characterized in Step 2. The cheapest
+   possible addition to the existing engine.
+4. **Onboarding / attendance / benefits confirmations** (the note step,
+   distinct from #2's document step) - same read-fields-format-sentence
+   shape, but each asserts a claim (checklist completed, leave balance
+   checked) not independently verifiable from the logs. See the
+   `templates.json` notes for the specific blocking field on each.
+5. **Invoice reconciliation / budget variance analysis** - explicitly
    **not** recommended for automation on the evidence available; both
    involve a real decision the logs show being made differently case to
    case, and nothing in scope here can distinguish "difference exists"
@@ -226,8 +238,8 @@ note text, not assumed):
 
 Built the **confirmation-note generation engine** (`automation/`):
 a small templating engine (`note_generator.py`) driven by a per-process
-template registry (`templates.json`), covering the #1-ranked process
-fully (both its routine and manager-escalation sub-flows) and defining
+template registry (`templates.json`), covering candidate #1 fully (both
+its routine and manager-escalation sub-flows) and defining
 (but not yet DOM-wiring) 7 more processes discovered to share the same
 shape during Step 2, so extending coverage later is a JSON edit, not new
 code. The two processes found to involve real judgment (invoice
@@ -303,20 +315,58 @@ not silently claimed as done.
 - Invoice reconciliation and budget variance analysis - excluded
   entirely, remain 100% manual (as they should, on current evidence).
 
-**Realistic impact, if the connector layer were built:** the two
-demoed processes alone account for ~51 of the ~145 minutes of logged
-activity (35%), recurring 38 times across 13 of 15 sessions - i.e. this
-is work nearly every staff member does, repeatedly, not a narrow
-specialist task. Automating the confirm-step doesn't eliminate the
-underlying case review (a person still needs to decide the case is
-legitimate before it reaches this step in most real deployments), but it
-removes the mechanical "retype what's already on screen into a sentence"
-tail of each case - the part with the least judgment and the most
-repetition. Given the test environment's compressed wait times (per the
-README, real production timing will differ), this report doesn't claim
-a specific time-savings percentage; the defensible claim is *which*
-sliver of the work is safe to remove first, not *how much* it's worth
-in production minutes.
+### Realistic impact - measured, including the uncomfortable number
+
+`scripts/measure_automation_opportunity.py` sizes this directly rather
+than describing it:
+
+| | Share of all attributed time |
+|---|---|
+| **Slice this prototype targets** (note entry + submit, `payroll_items`) | **5.8%** — 8.4 min, 184 confirmations, 16.6% of that process |
+| Microsoft Word document work | 20.9% — 30.2 min |
+| Browser (portal) work overall | 68.5% — 98.9 min |
+
+**The slice we automated is small, and 3.6x smaller than the Word
+document work we did not automate.** That deserves stating plainly
+rather than hedging, because a reader can compute it from the numbers
+above in thirty seconds.
+
+**Why the smaller target was still the right first pick.** The choice was
+driven by what the logs can *specify*, not by what looks biggest:
+
+- The confirmation step is **fully characterized**. 260 real note strings
+  were extracted, yielding 12 exact templates, with the DOM selectors
+  (`#pi-note`, `#btn-pi-ok`) captured from real events. It can be built
+  correctly from the logs alone, with no access to the client's systems.
+- The Word work is **not characterized at all**. The logs show Word being
+  focused for 30 minutes; they do not show the document templates, the
+  field mappings, or what is typed where. Automating it would require
+  template access nobody has handed over. Any design proposed for it
+  today would be guesswork dressed as a plan - exactly the "proposal
+  built purely on optimistic assumptions" the assignment warns against.
+
+So the honest framing is: **this is the largest slice that could be
+specified safely from the available evidence, not the largest slice that
+exists.** Going after the bigger prize is a real recommendation (below),
+not an oversight.
+
+**What this is worth in production is deliberately not claimed.** The
+2.8s average per confirmation comes from a test environment whose waits
+the README states are compressed, so multiplying it out would produce a
+confident-looking number built on a known-invalid basis. What *is*
+defensible: 184 confirmations occurred in ~145 minutes of recorded work
+across 4 people, the step involves zero judgment, and it recurs for
+nearly every staff member - so whatever a single confirmation costs in
+production, it is paid constantly.
+
+**Recommended next target, with the reason it wasn't this one:** Word
+document generation for onboarding/leave/benefits (processes #2-5, where
+73-92% of executions open Word). It is 3.6x the time, and the same
+template-registry design extends to it directly - `templates.json` would
+gain document templates alongside note templates. The single blocker is
+access: obtain the actual .docx templates and one worked example per
+process, and the work becomes as specifiable as the note step is now.
+That is a one-meeting dependency, not a research project.
 
 ---
 

@@ -280,6 +280,36 @@ real lesson is that I'd built something that handled this case adequately
 by accident and had no evidence either way until I looked - if it had
 been 30% I'd have shipped it without knowing.
 
+**Sizing the opportunity properly - the most uncomfortable finding.**
+Reading the finished report back, Section 4 hedged: it said the impact
+wasn't quantifiable because the test environment's timings are
+compressed. True as far as it goes, but it was also avoiding a question
+I hadn't actually asked - *how big is the slice we automated?*
+
+Measured it (`scripts/measure_automation_opportunity.py`): the note-entry
++ submit step is **5.8%** of attributed time (8.4 min, 184 confirmations,
+2.8s each). Then measured where time actually goes by application, and
+Word document work is **20.9%** - **3.6x larger than the thing I built a
+tool for**, and I'd already seen the signal for it in my own variant
+table (73-92% of processes #2-5 open Word) and moved past it.
+
+So the honest position: the target is defensible but it isn't the
+biggest one, and the report was presenting a tractability-driven choice
+as though it were an ROI-driven one. The reason it's still the right
+first pick is real - the note step is fully specified by the logs (260
+sample strings, 12 templates, working DOM selectors) while the Word work
+shows only that Word was open, not what goes in it, so any design for it
+today would be guesswork. But that argument has to be *made*, not
+implied, and the size gap has to be stated rather than left for a
+reviewer to compute and wonder about.
+
+Rewrote Section 4 around the measured numbers, re-ranked the Step 2
+candidates to put Word document generation second (biggest opportunity,
+blocked only on getting the .docx templates), and added specifiability
+as an explicit fourth ranking criterion, since that's what actually
+drove the decision. Better to be the one who names the gap than to have
+it found.
+
 **The presentation flaw: opaque labels.** Labels were `process_0` ..
 `process_16`. The spec permits any naming, so this was compliant, but the
 *numbers were assigned by cluster index* - meaning they shifted whenever

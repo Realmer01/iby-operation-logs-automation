@@ -45,6 +45,7 @@ python scripts/validate_segments.py           # schema/consistency check on segm
 
 # Step 2: analysis behind the ranked candidates in the final report
 python scripts/analyze_dataset_b.py
+python scripts/measure_automation_opportunity.py   # sizes what Step 3 targets vs what it doesn't
 
 # Step 3: the automation prototype
 python automation/demo_run.py
