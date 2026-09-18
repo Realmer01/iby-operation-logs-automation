@@ -120,13 +120,22 @@ def cluster_segments(segments, distance_threshold=0.5, min_df=1, max_df=0.4):
     if len(non_empty_idx) < 2:
         return list(range(len(segments)))
 
-    try:
-        vectorizer = TfidfVectorizer(min_df=min_df, max_df=max_df, sublinear_tf=True)
-        X_text = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
-    except ValueError:
-        # max_df pruned every term (tiny/degenerate corpus) - fall back to no cap.
-        vectorizer = TfidfVectorizer(min_df=min_df, sublinear_tf=True)
-        X_text = vectorizer.fit_transform([docs[i] for i in non_empty_idx])
+    text_corpus = [docs[i] for i in non_empty_idx]
+    if any(d.strip() for d in text_corpus):
+        try:
+            vectorizer = TfidfVectorizer(min_df=min_df, max_df=max_df, sublinear_tf=True)
+            X_text = vectorizer.fit_transform(text_corpus)
+        except ValueError:
+            # max_df pruned every term (tiny/degenerate corpus) - fall back to no cap.
+            vectorizer = TfidfVectorizer(min_df=min_df, sublinear_tf=True)
+            X_text = vectorizer.fit_transform(text_corpus)
+    else:
+        # Every segment in this batch has route signal but no free text at
+        # all (e.g. no window titles captured) - TfidfVectorizer can't
+        # build a vocabulary from all-empty strings, so skip it rather
+        # than crash; the route feature matrix (below) still carries
+        # the clustering signal.
+        X_text = sp.csr_matrix((len(text_corpus), 0))
 
     route_corpus = [route_docs[i] for i in non_empty_idx]
     if any(d.strip() for d in route_corpus):

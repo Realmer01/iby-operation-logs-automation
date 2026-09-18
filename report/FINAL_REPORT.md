@@ -140,15 +140,20 @@ reconciliation, budget variance analysis) are explicitly excluded rather
 than covered with a guessed decision rule.
 
 This is a deliberately narrow scope relative to what was *discovered*
-(12 template families) versus what was *fully wired to real DOM
-selectors and demonstrated* (2: `expense_settlement`, `payroll_change`,
-both sharing the same `#pi-note`/`#btn-pi-ok` selectors captured from
-real `browser_click` events). That gap is intentional: a broadly
-applicable design has a higher ceiling, but delivers zero value if it
-isn't finished, and 2 days doesn't allow validating 12 field schemas
-against real system behavior. The report treats "defined in
-`templates.json` but not demoed" as exactly that - not silently claimed
-as done.
+(12 template families total) versus what was *fully wired to real DOM
+selectors* (3: `expense_settlement`, `expense_approval_manager`,
+`payroll_change`, all sharing the same `#pi-note`/`#btn-pi-ok` selectors
+captured from real `browser_click` events - together, "process #1")
+versus what actually **auto-submits** (2 of those 3 - the manager-
+escalation sub-flow generates a correct note but is held for review, see
+below). The remaining 7 automatable families (everything except the 2
+excluded for real judgment) have templates defined but no captured DOM
+selectors, so extending coverage there is scoped but not demoed. That
+gap is intentional: a broadly applicable design has a higher ceiling,
+but delivers zero value if it isn't finished, and 2 days doesn't allow
+validating 12 field schemas against real system behavior. The report
+treats "defined in `templates.json` but not demoed" as exactly that -
+not silently claimed as done.
 
 ### Why this implementation form (and what was rejected)
 
@@ -190,9 +195,10 @@ as done.
   its fields into the engine's input shape, write the result back,
   click confirm) - not built, per above. This is the largest concrete
   gap between "prototype" and "usable tool."
-- All 10 of the 12 discovered template families beyond the 2 demoed
-  (expense settlement + payroll change) - defined in `templates.json`
-  but not DOM-wired or field-validated against the real system.
+- 7 of the 12 discovered template families - defined in `templates.json`
+  but not DOM-wired or field-validated against the real system (all
+  automatable families except the 3 that share process #1's selectors
+  and the 2 excluded for real judgment).
 - Manager-tier expense approval and the "checklist/document verified"
   claims (onboarding, contract management) - the engine can generate
   correct note *text* for these, but `auto_submit` is deliberately left
@@ -224,7 +230,7 @@ in production minutes.
 
 | Risk | Evidence it's real (not speculative) | Mitigation |
 |---|---|---|
-| **Auto-submitting a case that actually needed judgment** | Confirmed 2 of 14 observed template families involve real branching (invoice discrepancy, budget corrective action) - if a 15th process turns out to have the same issue and isn't caught before its template ships, a wrong note gets submitted unattended. | The engine's default posture is "unregistered or ambiguous -> needs_review", not "unregistered -> best guess." Every new template addition should go through the same audit this report did (pull real note-text samples, check for branching language) before flipping `auto_submit: true`. |
+| **Auto-submitting a case that actually needed judgment** | Confirmed 2 of 12 observed template families involve real branching (invoice discrepancy, budget corrective action) - if a 13th process turns out to have the same issue and isn't caught before its template ships, a wrong note gets submitted unattended. | The engine's default posture is "unregistered or ambiguous -> needs_review", not "unregistered -> best guess." Every new template addition should go through the same audit this report did (pull real note-text samples, check for branching language) before flipping `auto_submit: true`. |
 | **DOM selectors drift** | The selectors in `templates.json` (`#pi-note`, `#btn-pi-ok`) were captured from one snapshot of the real system; any front-end update to that portal breaks the connector silently unless it's tested against selector presence, not just "did the click happen." | Not built yet (see Step 3 scope), but the connector should fail closed (routes to needs_review) rather than clicking blind if the expected selector isn't found - this is a build-time requirement, flagged now before that code exists. |
 | **Field data reliability** | `DATA_SCHEMA.md` itself flags `text_input_complete` as unreliable, and this prototype leans on `extracted_text`/DOM attributes instead for exactly that reason - but a real connector reading live DOM values has its own failure modes (a field not yet rendered, a stale value) that this log-based analysis can't observe. | The engine already degrades safely on missing/malformed fields (see `demo_run.py`'s `P1-BROKEN-001` case) - the same discipline needs to extend to the connector layer once built: verify a field's value looks well-formed before trusting it, don't submit on a partial read. |
 | **No live system to validate against during this engagement** | Confirmed during Step 3 (Playwright install failure, and more fundamentally no server to point it at even if the install had succeeded). | This is the single biggest reason the prototype's scope stops at the templating engine. Recommended next step is a short validation pass *with* the client's actual system before any auto-submit flag goes live, not skipping straight to production. |
