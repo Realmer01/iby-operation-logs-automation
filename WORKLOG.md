@@ -256,3 +256,37 @@ table. It's invisible at this sample size (~100MB at 2,241 segments) but
 the client's stated problem is logs piling up untouched, so their real
 corpus is where it breaks - the kind of thing that's cheap to flag now
 and expensive to discover during rollout.
+
+**Spec re-audit against README + DATA_SCHEMA.** Went through both files
+requirement by requirement. Everything was covered except one thing I'd
+been quietly assuming rather than checking, plus one presentation flaw.
+
+**The assumption: "work is not contiguous."** This is the *first*
+difficulty the README lists, and I'd never verified my pipeline handles
+it. Checked: 9.3% of Dataset A's ground-truth executions carry a
+`split_id` (suspended then resumed later), and all 63 sessions contain at
+least one - not an edge case. My segmenter doesn't try to stitch the
+pieces back together, and on reflection it shouldn't: the deliverable
+format is one line per contiguous stretch, so an interrupted process is
+correctly represented as two lines *sharing a label*. Which means label
+consistency, not boundary placement, is what decides whether interrupted
+work is handled - and that's the criterion the spec actually scores.
+
+Measured it (`scripts/evaluate_label_consistency.py`, now a permanent
+script rather than the throwaway I first wrote): of 55 multi-piece splits,
+87.3% had every piece land on the same label. Good, not perfect, and the
+~13% failure mode is stated in the report rather than smoothed over. The
+real lesson is that I'd built something that handled this case adequately
+by accident and had no evidence either way until I looked - if it had
+been 30% I'd have shipped it without knowing.
+
+**The presentation flaw: opaque labels.** Labels were `process_0` ..
+`process_16`. The spec permits any naming, so this was compliant, but the
+*numbers were assigned by cluster index* - meaning they shifted whenever
+the pipeline re-ran (I'd already had to write a caveat about this into
+the report). Now derived from each cluster's dominant portal route:
+`payroll_items`, `onboarding`, `leave_applications`, `social_insurance`,
+`resident_tax`, with the small tail named by dominant app. Readable to a
+reviewer opening the file, and verified stable by running the pipeline
+twice and diffing. Deleted the caveat - better to remove the failure mode
+than document it.

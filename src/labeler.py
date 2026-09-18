@@ -9,6 +9,8 @@ for real tokenization (no offline MeCab/fugashi dependency) that still lets
 TF-IDF pick out repeated multi-character terms (process names, field labels).
 """
 import re
+from collections import Counter
+
 import scipy.sparse as sp
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.cluster import AgglomerativeClustering
@@ -100,6 +102,95 @@ def segment_route_tokens(segment):
             if m:
                 tokens.append(m.group(1))
     return tokens
+
+
+def _dominant_extra_app(segment):
+    """Most-used app other than the browser, if any (disambiguates names)."""
+    counts = Counter()
+    for e in segment["events"]:
+        ctx = e.get("context") or {}
+        app = (ctx.get("active_app") or {}).get("app_name")
+        if app and "Edge" not in app and "Chrome" not in app:
+            counts[app] += 1
+    if not counts:
+        return None
+    return re.sub(r"[^a-z0-9]+", "_", counts.most_common(1)[0][0].lower()).strip("_")
+
+
+def name_clusters(segments, cluster_ids):
+    """Map numeric cluster ids to descriptive, run-stable label strings.
+
+    Raw cluster ids are arbitrary: they change whenever the pipeline is
+    re-run or the input shifts, which makes them useless as the "same
+    label for the same process" identifier the deliverable asks for, and
+    unreadable for anyone reviewing segments.jsonl by eye. Names are
+    therefore derived from each cluster's own content - its dominant
+    portal route, which is the cleanest process identifier available -
+    so the same underlying process keeps the same name across runs.
+
+    Collisions (two clusters dominated by the same route) are broken
+    first by the cluster's dominant non-browser app, then by a
+    deterministic index, so naming never depends on iteration order.
+    """
+    by_cluster = {}
+    for seg, cid in zip(segments, cluster_ids):
+        by_cluster.setdefault(cid, []).append(seg)
+
+    base_names = {}
+    for cid, segs in by_cluster.items():
+        routes = Counter()
+        for s in segs:
+            routes.update(segment_route_tokens(s))
+        if routes:
+            base = routes.most_common(1)[0][0]
+        else:
+            apps = Counter()
+            for s in segs:
+                a = _dominant_extra_app(s)
+                if a:
+                    apps[a] += 1
+            base = apps.most_common(1)[0][0] if apps else "unclassified"
+        base_names[cid] = re.sub(r"[^a-z0-9]+", "_", base.lower()).strip("_")
+
+    # Resolve collisions deterministically.
+    grouped = {}
+    for cid, base in base_names.items():
+        grouped.setdefault(base, []).append(cid)
+
+    final = {}
+    for base, cids in grouped.items():
+        if len(cids) == 1:
+            final[cids[0]] = base
+            continue
+        # Same dominant route: try the dominant non-browser app as a qualifier.
+        qualifiers = {}
+        for cid in cids:
+            apps = Counter()
+            for s in by_cluster[cid]:
+                a = _dominant_extra_app(s)
+                if a:
+                    apps[a] += 1
+            qualifiers[cid] = apps.most_common(1)[0][0] if apps else "browser_only"
+        seen = Counter(qualifiers.values())
+        # Order by size then earliest start so the index is stable, not incidental.
+        ordered = sorted(cids, key=lambda c: (-len(by_cluster[c]),
+                                              min(s["start"] for s in by_cluster[c])))
+        used = set()
+        for idx, cid in enumerate(ordered):
+            qualifier = qualifiers[cid]
+            # When the base name already came from the dominant app, repeating
+            # it as a qualifier just yields "notepad__notepad" - fall straight
+            # through to the numeric index in that case.
+            if qualifier == base:
+                name = f"{base}__{idx + 1}"
+            else:
+                name = f"{base}__{qualifier}"
+                if seen[qualifier] > 1 or name in used:
+                    name = f"{name}__{idx + 1}"
+            used.add(name)
+            final[cid] = name
+
+    return [final[cid] for cid in cluster_ids]
 
 
 def cluster_segments(segments, distance_threshold=0.5, min_df=1, max_df=0.4):

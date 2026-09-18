@@ -37,10 +37,11 @@ requirements.txt          scikit-learn (the only third-party dependency)
 pip install -r requirements.txt
 
 # Step 1: calibrate + regenerate the deliverable
-python scripts/evaluate_segmenter.py     # boundary F1 against Dataset A ground truth
-python scripts/evaluate_labeler.py       # label purity against Dataset A ground truth
-python scripts/run_dataset_b.py          # produces segments.jsonl
-python scripts/validate_segments.py      # schema/consistency check on segments.jsonl
+python scripts/evaluate_segmenter.py          # boundary F1 + interval IoU + baselines, vs Dataset A
+python scripts/evaluate_labeler.py            # label purity against Dataset A's true process codes
+python scripts/evaluate_label_consistency.py  # same-label rate across interrupted (split) executions
+python scripts/run_dataset_b.py               # produces segments.jsonl
+python scripts/validate_segments.py           # schema/consistency check on segments.jsonl
 
 # Step 2: analysis behind the ranked candidates in the final report
 python scripts/analyze_dataset_b.py

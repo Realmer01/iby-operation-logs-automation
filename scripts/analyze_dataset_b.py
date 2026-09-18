@@ -42,9 +42,11 @@ def main():
     rows.sort(key=lambda r: -r["total_time_s"])
 
     print(f"{len(recs)} total segments, {len(by_label)} labels\n")
-    print(f"{'label':<14}{'count':>6}{'sessions':>10}{'total_min':>11}{'avg_s':>8}")
+    width = max(len(r["label"]) for r in rows) + 2 if rows else 14
+    print(f"{'label':<{width}}{'count':>6}{'sessions':>10}{'total_min':>11}{'avg_s':>8}")
     for r in rows:
-        print(f"{r['label']:<14}{r['count']:>6}{r['n_sessions']:>10}{r['total_time_s']/60:>11.1f}{r['avg_time_s']:>8.1f}")
+        print(f"{r['label']:<{width}}{r['count']:>6}{r['n_sessions']:>10}"
+              f"{r['total_time_s']/60:>11.1f}{r['avg_time_s']:>8.1f}")
 
     total_time = sum(r["total_time_s"] for r in rows)
     print(f"\ntotal segmented time: {total_time/60:.1f} min across {len(recs)} segments")

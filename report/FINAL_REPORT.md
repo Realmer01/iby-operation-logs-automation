@@ -35,6 +35,22 @@ separately-weighted portal URL-route signal, clustered with agglomerative
 clustering: **process_purity ≈ 0.70** on Dataset A's 15 true codes, and
 **88% cluster-route-purity** on Dataset B's recoverable URL-route proxy.
 
+**Interrupted work.** The README names "work is not contiguous" as the
+first difficulty of Step 1, and it is not a rare edge case here: **9.3% of
+Dataset A's ground-truth executions carry a `split_id`** (the person
+suspended the process and resumed it later), and **every one of the 63
+sessions contains at least one**. The segmenter deliberately does *not*
+try to stitch the pieces back into one span - each contiguous stretch is
+emitted as its own segment, which is what the deliverable format expects
+(one line per stretch, with the same label reused). That makes *label
+consistency*, not boundary placement, the thing that determines whether
+interrupted work is handled correctly. Measured directly
+(`scripts/evaluate_label_consistency.py`): of the 55 multi-piece splits
+resolvable to segments, **87.3% had every piece receive the same label**.
+The remaining ~13% are cases where a resumed stretch looked different
+enough on screen to land in a different cluster - a real and stated
+limitation, not a solved problem.
+
 Segments cover **145.5 of 176.2 recorded minutes (83%)** across Dataset B;
 the remaining 17% is time that fell into no segment at all - short
 fragments below the 8-second minimum, and genuine gaps between pieces of
@@ -69,20 +85,26 @@ activity, clustering into a handful of genuinely distinct, recurring
 processes plus a long tail of small/rare clusters. The top 5 by total
 time, all touching **all 4 staff members**:
 
-| # | Process (label) | Portal route | Executions | Sessions | Total time | Avg/exec |
+| # | Process (Japanese name on screen) | Label in `segments.jsonl` | Executions | Sessions | Total time | Avg/exec |
 |---|---|---|---|---|---|---|
-| 1 | Expense settlement / payroll change (経費精算・給与変更) | `payroll-items` | 38 | 13/15 | 50.9 min | 80s |
+| 1 | Expense settlement / payroll change (経費精算・給与変更) | `payroll_items` | 38 | 13/15 | 50.9 min | 80s |
 | 2 | New-hire onboarding (入社手続き) | `onboarding` | 24 | 9/15 | 25.2 min | 63s |
-| 3 | Attendance / leave requests (勤怠・休暇申請) | `leave-applications` | 29 | 10/15 | 21.0 min | 43s |
-| 4 | Benefits applications (福利厚生申請) | `social-insurance` | 17 | 6/15 | 17.2 min | 61s |
-| 5 | Resident tax processing (住民税・その他) | `resident-tax` | 15 | 7/15 | 14.5 min | 58s |
+| 3 | Attendance / leave requests (勤怠・休暇申請) | `leave_applications` | 29 | 10/15 | 21.0 min | 43s |
+| 4 | Benefits applications (福利厚生申請) | `social_insurance` | 17 | 6/15 | 17.2 min | 61s |
+| 5 | Resident tax processing (住民税・その他) | `resident_tax` | 15 | 7/15 | 14.5 min | 58s |
 
-(One further cluster - 15 segments spread across 13 of 15 sessions but
-averaging only 16s each, all sitting on the portal's `dashboard` route -
-is almost certainly navigation/noise rather than a real process, and is
-excluded from the ranking. Cluster *numbers* in `segments.jsonl` are
-arbitrary and shift if the pipeline is re-run, so processes are
-identified here by route and size rather than by label ID.)
+(One further cluster - `dashboard`, 15 segments spread across 13 of 15
+sessions but averaging only 16s each - is almost certainly navigation
+between tasks rather than a process in its own right, and is excluded
+from the ranking. The remaining long tail is 11 small clusters of 1-2
+segments each, labelled by their dominant application rather than a
+portal route.)
+
+Labels in `segments.jsonl` are named from each cluster's own dominant
+portal route (`payroll_items`, `onboarding`, `leave_applications`,
+`social_insurance`, `resident_tax`) rather than by cluster index, so the
+same process keeps the same label across re-runs - verified by running
+the pipeline twice and diffing the output.
 
 ### What each process actually consists of
 

@@ -1,6 +1,6 @@
 [
   {
-    "label": "process_2",
+    "label": "payroll_items",
     "count": 38,
     "total_time_s": 3053.084,
     "avg_time_s": 80.34431578947368,
@@ -22,7 +22,7 @@
     ]
   },
   {
-    "label": "process_6",
+    "label": "onboarding",
     "count": 24,
     "total_time_s": 1511.588,
     "avg_time_s": 62.98283333333333,
@@ -40,7 +40,7 @@
     ]
   },
   {
-    "label": "process_10",
+    "label": "leave_applications",
     "count": 29,
     "total_time_s": 1257.703,
     "avg_time_s": 43.36906896551724,
@@ -59,7 +59,7 @@
     ]
   },
   {
-    "label": "process_4",
+    "label": "social_insurance",
     "count": 17,
     "total_time_s": 1029.336,
     "avg_time_s": 60.549176470588236,
@@ -74,7 +74,7 @@
     ]
   },
   {
-    "label": "process_1",
+    "label": "resident_tax",
     "count": 15,
     "total_time_s": 868.938,
     "avg_time_s": 57.9292,
@@ -90,7 +90,7 @@
     ]
   },
   {
-    "label": "process_16",
+    "label": "microsoft_word__3",
     "count": 1,
     "total_time_s": 564.989,
     "avg_time_s": 564.989,
@@ -100,7 +100,7 @@
     ]
   },
   {
-    "label": "process_3",
+    "label": "dashboard",
     "count": 15,
     "total_time_s": 242.23499999999999,
     "avg_time_s": 16.148999999999997,
@@ -122,7 +122,7 @@
     ]
   },
   {
-    "label": "process_7",
+    "label": "notepad",
     "count": 1,
     "total_time_s": 53.217,
     "avg_time_s": 53.217,
@@ -132,7 +132,7 @@
     ]
   },
   {
-    "label": "process_11",
+    "label": "microsoft_excel__2",
     "count": 1,
     "total_time_s": 35.844,
     "avg_time_s": 35.844,
@@ -142,7 +142,7 @@
     ]
   },
   {
-    "label": "process_12",
+    "label": "ms_teams__1",
     "count": 2,
     "total_time_s": 21.114,
     "avg_time_s": 10.557,
@@ -153,7 +153,7 @@
     ]
   },
   {
-    "label": "process_0",
+    "label": "windowsterminal__1",
     "count": 2,
     "total_time_s": 20.613,
     "avg_time_s": 10.3065,
@@ -164,7 +164,7 @@
     ]
   },
   {
-    "label": "process_5",
+    "label": "ms_teams__2",
     "count": 2,
     "total_time_s": 18.214,
     "avg_time_s": 9.107,
@@ -175,7 +175,7 @@
     ]
   },
   {
-    "label": "process_14",
+    "label": "windowsterminal__2",
     "count": 1,
     "total_time_s": 12.549,
     "avg_time_s": 12.549,
@@ -185,7 +185,7 @@
     ]
   },
   {
-    "label": "process_8",
+    "label": "windowsterminal__3",
     "count": 1,
     "total_time_s": 12.234,
     "avg_time_s": 12.234,
@@ -195,7 +195,7 @@
     ]
   },
   {
-    "label": "process_15",
+    "label": "microsoft_word__1",
     "count": 1,
     "total_time_s": 10.028,
     "avg_time_s": 10.028,
@@ -205,7 +205,7 @@
     ]
   },
   {
-    "label": "process_9",
+    "label": "microsoft_word__2",
     "count": 1,
     "total_time_s": 9.524,
     "avg_time_s": 9.524,
@@ -215,7 +215,7 @@
     ]
   },
   {
-    "label": "process_13",
+    "label": "microsoft_excel__1",
     "count": 1,
     "total_time_s": 9.295,
     "avg_time_s": 9.295,

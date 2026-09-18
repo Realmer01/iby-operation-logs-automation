@@ -78,6 +78,10 @@ def gt_executions(dataset_dir, session_id):
                 "variant": ex.get("variant"),
                 "continues_from_prev": ex.get("continues_from_prev"),
                 "continues_to_next": ex.get("continues_to_next"),
+                # Links the pieces of a single execution that was suspended
+                # and resumed later - the README's "work is not contiguous"
+                # difficulty. Pieces of one split share a split_id.
+                "split_id": ex.get("split_id"),
             })
     out.sort(key=lambda x: x["start_ts"])
     return out
